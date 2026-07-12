@@ -932,12 +932,12 @@ class MIoTServiceEntity(Entity):
         self._prop_value_map = {}
         self._state_sub_id = 0
         self._value_sub_ids = {}
-        # Gen entity id
+        # Generate a stable unique ID. Home Assistant owns entity_id generation.
         if isinstance(self.entity_data.spec, MIoTSpecInstance):
-            self.entity_id = miot_device.gen_device_entity_id(DOMAIN)
+            self._attr_unique_id = miot_device.gen_device_entity_id(DOMAIN)
             self._attr_name = f' {self.entity_data.spec.description_trans}'
         elif isinstance(self.entity_data.spec, MIoTSpecService):
-            self.entity_id = miot_device.gen_service_entity_id(
+            self._attr_unique_id = miot_device.gen_service_entity_id(
                 DOMAIN, siid=self.entity_data.spec.iid,
                 description=self.entity_data.spec.description)
             self._attr_name = (
@@ -945,7 +945,6 @@ class MIoTServiceEntity(Entity):
                 f'{self.entity_data.spec.description_trans}')
             self._attr_entity_category = entity_data.spec.entity_category
         # Set entity attr
-        self._attr_unique_id = self.entity_id
         self._attr_should_poll = False
         self._attr_has_entity_name = True
         self._attr_available = miot_device.online
@@ -956,7 +955,7 @@ class MIoTServiceEntity(Entity):
         _LOGGER.info(
             'new miot service entity, %s, %s, %s, %s',
             self.miot_device.name, self._attr_name, self.entity_data.spec.name,
-            self.entity_id)
+            self._attr_unique_id)
 
     @property
     def event_occurred_handler(
@@ -1239,12 +1238,10 @@ class MIoTPropertyEntity(Entity):
         self._state_sub_id = 0
         self._value_sub_id = 0
         self._pending_write_ha_state_timer = None
-        # Gen entity_id
-        self.entity_id = self.miot_device.gen_prop_entity_id(
+        # Generate a stable unique ID. Home Assistant owns entity_id generation.
+        self._attr_unique_id = self.miot_device.gen_prop_entity_id(
             ha_domain=DOMAIN, spec_name=spec.name,
             siid=spec.service.iid, piid=spec.iid)
-        # Set entity attr
-        self._attr_unique_id = self.entity_id
         self._attr_should_poll = False
         self._attr_has_entity_name = True
         self._attr_name = (
@@ -1255,7 +1252,7 @@ class MIoTPropertyEntity(Entity):
         _LOGGER.info(
             'new miot property entity, %s, %s, %s, %s, %s',
             self.miot_device.name, self._attr_name, spec.platform,
-            spec.device_class, self.entity_id)
+            spec.device_class, self._attr_unique_id)
 
     @property
     def device_info(self) -> Optional[DeviceInfo]:
@@ -1381,12 +1378,10 @@ class MIoTEventEntity(Entity):
         self.spec = spec
         self.service = spec.service
         self._main_loop = miot_device.miot_client.main_loop
-        # Gen entity_id
-        self.entity_id = self.miot_device.gen_event_entity_id(
+        # Generate a stable unique ID. Home Assistant owns entity_id generation.
+        self._attr_unique_id = self.miot_device.gen_event_entity_id(
             ha_domain=DOMAIN, spec_name=spec.name,
             siid=spec.service.iid,  eiid=spec.iid)
-        # Set entity attr
-        self._attr_unique_id = self.entity_id
         self._attr_should_poll = False
         self._attr_has_entity_name = True
         self._attr_name = (
@@ -1404,7 +1399,7 @@ class MIoTEventEntity(Entity):
         _LOGGER.info(
             'new miot event entity, %s, %s, %s, %s, %s',
             self.miot_device.name, self._attr_name, spec.platform,
-            spec.device_class, self.entity_id)
+            spec.device_class, self._attr_unique_id)
 
     @property
     def device_info(self) -> Optional[DeviceInfo]:
@@ -1492,12 +1487,10 @@ class MIoTActionEntity(Entity):
         self.service = spec.service
         self._main_loop = miot_device.miot_client.main_loop
         self._state_sub_id = 0
-        # Gen entity_id
-        self.entity_id = self.miot_device.gen_action_entity_id(
+        # Generate a stable unique ID. Home Assistant owns entity_id generation.
+        self._attr_unique_id = self.miot_device.gen_action_entity_id(
             ha_domain=DOMAIN, spec_name=spec.name,
             siid=spec.service.iid, aiid=spec.iid)
-        # Set entity attr
-        self._attr_unique_id = self.entity_id
         self._attr_should_poll = False
         self._attr_has_entity_name = True
         self._attr_name = (
@@ -1508,7 +1501,7 @@ class MIoTActionEntity(Entity):
         _LOGGER.debug(
             'new miot action entity, %s, %s, %s, %s, %s',
             self.miot_device.name, self._attr_name, spec.platform,
-            spec.device_class, self.entity_id)
+            spec.device_class, self._attr_unique_id)
 
     @property
     def device_info(self) -> Optional[DeviceInfo]:

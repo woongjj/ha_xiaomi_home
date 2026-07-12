@@ -125,6 +125,12 @@ async def async_setup_entry(
         await manufacturer.init_async()
         miot_devices: list[MIoTDevice] = []
         er = entity_registry.async_get(hass=hass)
+
+        def remove_entity(platform: str, unique_id: str) -> None:
+            """Remove an entity by its registry identity, not a predicted ID."""
+            if entity_id := er.async_get_entity_id(platform, DOMAIN, unique_id):
+                er.async_remove(entity_id=entity_id)
+
         for did, info in miot_client.device_list.items():
             spec_instance = await spec_parser.parse(urn=info['urn'])
             if not isinstance(spec_instance, MIoTSpecInstance):
@@ -154,12 +160,12 @@ async def async_setup_entry(
                         device.entity_list[platform]))
                     for entity in filter_entities:
                         device.entity_list[platform].remove(entity)
-                        entity_id = device.gen_service_entity_id(
-                            ha_domain=platform,
-                            siid=entity.spec.iid,
-                            description=entity.spec.description)
-                        if er.async_get(entity_id_or_uuid=entity_id):
-                            er.async_remove(entity_id=entity_id)
+                        remove_entity(
+                            platform=platform,
+                            unique_id=device.gen_service_entity_id(
+                                ha_domain=DOMAIN,
+                                siid=entity.spec.iid,
+                                description=entity.spec.description))
                 if platform in device.prop_list:
                     filter_props = list(filter(
                         lambda prop: (
@@ -169,11 +175,11 @@ async def async_setup_entry(
                         device.prop_list[platform]))
                     for prop in filter_props:
                         device.prop_list[platform].remove(prop)
-                        entity_id = device.gen_prop_entity_id(
-                            ha_domain=platform, spec_name=prop.name,
-                            siid=prop.service.iid, piid=prop.iid)
-                        if er.async_get(entity_id_or_uuid=entity_id):
-                            er.async_remove(entity_id=entity_id)
+                        remove_entity(
+                            platform=platform,
+                            unique_id=device.gen_prop_entity_id(
+                                ha_domain=DOMAIN, spec_name=prop.name,
+                                siid=prop.service.iid, piid=prop.iid))
                 if platform in device.event_list:
                     filter_events = list(filter(
                         lambda event: (
@@ -183,11 +189,11 @@ async def async_setup_entry(
                         device.event_list[platform]))
                     for event in filter_events:
                         device.event_list[platform].remove(event)
-                        entity_id = device.gen_event_entity_id(
-                            ha_domain=platform, spec_name=event.name,
-                            siid=event.service.iid, eiid=event.iid)
-                        if er.async_get(entity_id_or_uuid=entity_id):
-                            er.async_remove(entity_id=entity_id)
+                        remove_entity(
+                            platform=platform,
+                            unique_id=device.gen_event_entity_id(
+                                ha_domain=DOMAIN, spec_name=event.name,
+                                siid=event.service.iid, eiid=event.iid))
                 if platform in device.action_list:
                     filter_actions = list(filter(
                         lambda action: (
@@ -197,42 +203,37 @@ async def async_setup_entry(
                         device.action_list[platform]))
                     for action in filter_actions:
                         device.action_list[platform].remove(action)
-                        entity_id = device.gen_action_entity_id(
-                            ha_domain=platform, spec_name=action.name,
+                        unique_id = device.gen_action_entity_id(
+                            ha_domain=DOMAIN, spec_name=action.name,
                             siid=action.service.iid, aiid=action.iid)
-                        if er.async_get(entity_id_or_uuid=entity_id):
-                            er.async_remove(entity_id=entity_id)
+                        remove_entity(platform=platform, unique_id=unique_id)
                         # Remove non-standard action debug entity
                         if platform == 'notify':
-                            entity_id = device.gen_action_entity_id(
-                                ha_domain='text', spec_name=action.name,
-                                siid=action.service.iid, aiid=action.iid)
-                            if er.async_get(entity_id_or_uuid=entity_id):
-                                er.async_remove(entity_id=entity_id)
+                            remove_entity(platform='text', unique_id=unique_id)
             # Action debug
             if not miot_client.action_debug:
                 # Remove text entity for debug action
                 for action in device.action_list.get('notify', []):
-                    entity_id = device.gen_action_entity_id(
-                        ha_domain='text', spec_name=action.name,
-                        siid=action.service.iid, aiid=action.iid)
-                    if er.async_get(entity_id_or_uuid=entity_id):
-                        er.async_remove(entity_id=entity_id)
+                    remove_entity(
+                        platform='text',
+                        unique_id=device.gen_action_entity_id(
+                            ha_domain=DOMAIN, spec_name=action.name,
+                            siid=action.service.iid, aiid=action.iid))
             # Binary sensor display
             if not miot_client.display_binary_bool:
                 for prop in device.prop_list.get('binary_sensor', []):
-                    entity_id = device.gen_prop_entity_id(
-                        ha_domain='binary_sensor', spec_name=prop.name,
-                        siid=prop.service.iid, piid=prop.iid)
-                    if er.async_get(entity_id_or_uuid=entity_id):
-                        er.async_remove(entity_id=entity_id)
+                    remove_entity(
+                        platform='binary_sensor',
+                        unique_id=device.gen_prop_entity_id(
+                            ha_domain=DOMAIN, spec_name=prop.name,
+                            siid=prop.service.iid, piid=prop.iid))
             if not miot_client.display_binary_text:
                 for prop in device.prop_list.get('binary_sensor', []):
-                    entity_id = device.gen_prop_entity_id(
-                        ha_domain='sensor', spec_name=prop.name,
-                        siid=prop.service.iid, piid=prop.iid)
-                    if er.async_get(entity_id_or_uuid=entity_id):
-                        er.async_remove(entity_id=entity_id)
+                    remove_entity(
+                        platform='sensor',
+                        unique_id=device.gen_prop_entity_id(
+                            ha_domain=DOMAIN, spec_name=prop.name,
+                            siid=prop.service.iid, piid=prop.iid))
 
         hass.data[DOMAIN]['devices'][config_entry.entry_id] = miot_devices
         await hass.config_entries.async_forward_entry_setups(
